@@ -1,0 +1,135 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: blockchain-gateway-api-env
+data:
+  API_HOST: "0.0.0.0"
+  API_PORT: "8000"
+  LOG_LEVEL: "INFO"
+  DEFAULT_NETWORK: "ethereum"
+  CONFIG_PATH: "config/networks.json"
+  DATA_PATH: "data/gateway_events.jsonl"
+  REQUEST_TIMEOUT_SECONDS: "10"
+  HEALTH_POLL_INTERVAL_SECONDS: "30"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: blockchain-gateway-api-secrets
+type: Opaque
+stringData:
+  API_KEY: "change-me"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: blockchain-gateway-api-config
+data:
+  networks.json: |
+    {
+      "default_network": "ethereum",
+      "health_poll_interval_seconds": 30,
+      "networks": [
+        {
+          "name": "ethereum",
+          "chain_id": 1,
+          "read_only": true,
+          "upstreams": [
+            {
+              "name": "ethereum-publicnode",
+              "url": "https://ethereum.publicnode.com",
+              "priority": 1,
+              "enabled": true,
+              "tags": ["public", "primary", "demo"]
+            },
+            {
+              "name": "ethereum-llamarpc",
+              "url": "https://eth.llamarpc.com",
+              "priority": 2,
+              "enabled": true,
+              "tags": ["public", "fallback", "demo"]
+            }
+          ]
+        },
+        {
+          "name": "base",
+          "chain_id": 8453,
+          "read_only": true,
+          "upstreams": [
+            {
+              "name": "base-publicnode",
+              "url": "https://base-rpc.publicnode.com",
+              "priority": 1,
+              "enabled": true,
+              "tags": ["public", "primary", "demo"]
+            }
+          ]
+        }
+      ]
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blockchain-gateway-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: blockchain-gateway-api
+  template:
+    metadata:
+      labels:
+        app: blockchain-gateway-api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/metrics"
+        prometheus.io/port: "8000"
+    spec:
+      containers:
+        - name: blockchain-gateway-api
+          image: sanjaysudagani/blockchain-gateway-api:latest
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: blockchain-gateway-api-env
+            - secretRef:
+                name: blockchain-gateway-api-secrets
+          volumeMounts:
+            - name: gateway-config
+              mountPath: /app/config/networks.json
+              subPath: networks.json
+              readOnly: true
+            - name: gateway-data
+              mountPath: /app/data
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 30
+      volumes:
+        - name: gateway-config
+          configMap:
+            name: blockchain-gateway-api-config
+        - name: gateway-data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: blockchain-gateway-api
+spec:
+  selector:
+    app: blockchain-gateway-api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000

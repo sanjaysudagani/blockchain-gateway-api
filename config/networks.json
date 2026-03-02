@@ -1,0 +1,48 @@
+{
+  "default_network": "ethereum",
+  "health_poll_interval_seconds": 30,
+  "networks": [
+    {
+      "name": "ethereum",
+      "chain_id": 1,
+      "read_only": true,
+      "upstreams": [
+        {
+          "name": "ethereum-publicnode",
+          "url": "https://ethereum.publicnode.com",
+          "priority": 1,
+          "enabled": true,
+          "tags": ["public", "primary", "demo"]
+        },
+        {
+          "name": "ethereum-llamarpc",
+          "url": "https://eth.llamarpc.com",
+          "priority": 2,
+          "enabled": true,
+          "tags": ["public", "fallback", "demo"]
+        }
+      ]
+    },
+    {
+      "name": "base",
+      "chain_id": 8453,
+      "read_only": true,
+      "upstreams": [
+        {
+          "name": "base-publicnode",
+          "url": "https://base-rpc.publicnode.com",
+          "priority": 1,
+          "enabled": true,
+          "tags": ["public", "primary", "demo"]
+        },
+        {
+          "name": "base-mainnet",
+          "url": "https://mainnet.base.org",
+          "priority": 2,
+          "enabled": true,
+          "tags": ["public", "fallback", "demo"]
+        }
+      ]
+    }
+  ]
+}

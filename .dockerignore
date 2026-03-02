@@ -1,0 +1,11 @@
+.env
+.git
+.github
+.pytest_cache
+.venv
+venv
+__pycache__
+*.pyc
+data/*.jsonl
+logs
+output
